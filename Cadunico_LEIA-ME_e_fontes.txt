@@ -1,0 +1,180 @@
+﻿PROJETO: CADÚNICO — COMPOSIÇÃO MUNICIPAL DAS FAMÍLIAS
+VERSÃO: CONSOLIDAÇÃO MENSAL E ANUAL, COM CHECKPOINTS
+PERÍODO-ALVO: 2015–2022
+
+1. OBJETIVO E UNIDADE DE ANÁLISE
+O processamento produz duas bases:
+(a) cadunico_composicao_municipio_mes: painel mensal, com uma linha por código IBGE e competência (AAAAMM), quando houver observação em ao menos uma fonte;
+(b) cadunico_composicao_municipio_ano: painel anual derivado da base mensal, com uma linha por município-ano.
+A base mensal é a fonte de trabalho principal. A anual é um produto derivado para análises em recortes anuais, especialmente 2019 e 2022.
+
+2. CHAVES E PADRONIZAÇÃO
+- codigo_ibge_6: código municipal harmonizado para seis dígitos. O script aceita códigos de seis dígitos e códigos oficiais de sete dígitos, usando os seis primeiros como identificador municipal.
+- ano e mes: derivados da competência de origem.
+- anomes: competência no formato AAAAMM.
+- As chaves mensais são codigo_ibge_6 + ano + mes (anomes também é mantido para leitura).
+- Município e UF são preservados quando disponíveis nos arquivos do VIS DATA.
+- Códigos originais permanecem preservados nos arquivos de entrada; o script não os modifica.
+
+3. FONTES E DICIONÁRIOS
+
+A) VIS DATA — Ministério do Desenvolvimento e Assistência Social
+Portal: https://visdata.mds.gov.br/vis/data3/
+Arquivos locais esperados em visdata/:
+- total_familias_cadastradas.csv
+- total_pessoas_cadastradas.csv
+- familias_faixa_rendatotal.csv
+Campos reconhecidos nos arquivos:
+- Código: código municipal fornecido na extração;
+- Unidade Territorial: nome do município, quando presente;
+- UF: unidade da federação;
+- Referência: mês/ano da informação, geralmente MM/AAAA;
+- Número total de famílias cadastradas no Cadastro Único: estoque de famílias cadastradas;
+- Número total de pessoas cadastradas no Cadastro Único: estoque de pessoas cadastradas;
+- Número de famílias cadastradas no Cadastro Único por renda total: faixas de renda familiar TOTAL.
+As faixas de renda total não devem ser confundidas com renda per capita.
+
+B) Famílias inscritas no Cadastro Único por faixa de renda per capita — dados.gov.br / MI Social
+Fonte: https://dados.gov.br/dados/conjuntos-dados/familias-inscritas-no-cadastro-unico-por-faixa-de-renda-per-capita
+Pasta local: misocial/cadunico_renda/
+Colunas do exemplo informado:
+- codigo_ibge: código municipal de seis dígitos;
+- anomes_s: competência AAAAMM;
+- qtd_fam_ext_pob: quantidade de famílias na categoria de extrema pobreza;
+- qtd_fam_pob: quantidade de famílias na categoria de pobreza;
+- qtd_fam_baixa_renda: quantidade de famílias na categoria de baixa renda;
+- qtd_fam_acima_meio_sm: quantidade de famílias acima de meio salário mínimo per capita.
+O enquadramento e os limites exatos das categorias devem seguir os metadados/dicionário oficial do conjunto. Não presumir que as quatro categorias somam o total de famílias do Cadastro Único ou que são necessariamente categorias sem sobreposição sem conferir a definição oficial.
+
+C) Bolsa Família — Benefícios básicos e variáveis — MI Social
+Fonte: https://data.amerigeoss.org/dataset/beneficios-bolsa-familia-mi-social
+Pasta local: misocial/beneficios_pbf/
+Campos identificados nos recursos:
+- ibge: código municipal;
+- anomes: competência AAAAMM;
+- qtd_ben_bas: quantidade de benefícios básicos;
+- qtd_ben_var: quantidade de benefícios variáveis;
+- qtd_ben_bvj: quantidade de benefícios variáveis vinculados a jovens;
+- qtd_ben_bvn: quantidade de benefícios variáveis vinculados a nutrizes;
+- qtd_ben_bvg: quantidade de benefícios variáveis vinculados a gestantes;
+- qtd_ben_bsp: quantidade de benefícios de superação da extrema pobreza.
+São quantidades de benefícios, não contagens diretas de pessoas gestantes/nutrizes ou de famílias únicas. Não somar essas colunas para estimar famílias.
+
+D) Auxílio Brasil — MI Social
+Fonte: https://data.amerigeoss.org/dataset/auxilio-brasil-mi-social/resource/2dc0acbb-a5e0-4bbe-be74-2717e0372911
+Pasta local: misocial/auxilio_brasil/
+O script reconhece colunas com prefixo pab_ e as preserva com prefixo auxilio_brasil_. Exemplos identificados:
+- codigo_ibge e anomes_s: município e competência;
+- pab_qtd_fam_benef_i: famílias beneficiárias;
+- pab_valor_pago_d: valor pago;
+- pab_valor_medio_d: valor médio;
+- variáveis de famílias extraordinárias e quantidades de benefícios por tipo (BPI, BCC, BCA, BCJ, BCG, BSP, BCOMP).
+Conferir a cobertura real de cada arquivo. Não presumir série completa de 2021–2022 apenas pelo nome do recurso.
+
+E) IGD-M — MI Social
+Fonte: https://data.amerigeoss.org/dataset/igd
+Pasta local: misocial/igdm/ (separar valor_calculado/ e variaveis/).
+Valor calculado:
+- ibge, anomes;
+- tx_acomp_freq_escol: taxa de acompanhamento da frequência escolar;
+- tx_acomp_agenda_saude: taxa de acompanhamento da agenda de saúde;
+- tx_atual_cad: taxa de atualização cadastral;
+- igdm: índice de gestão descentralizada municipal.
+Variáveis:
+- ibge, anomes;
+- vl_cal_sem_icent: valor calculado sem incentivos;
+- prop_fam_em_desc_cond_acom: proporção de famílias em descumprimento de condicionalidades acompanhadas;
+- gst_mun_sigpbf_at_menos_1: indicador relacionado à gestão municipal no SIGPBF;
+- vl_tot_incent: valor total de incentivos;
+- vl_cal_com_incent: valor calculado com incentivos;
+- teto_rep_igdm: teto de repasse;
+- vl_rep_mes: valor repassado no mês;
+- mt_imp_rep: campo de motivo/impedimento de repasse.
+A tx_atual_cad é uma taxa com denominador específico (famílias inscritas com renda per capita de até meio salário mínimo); não representa quantidade absoluta de famílias atualizadas nem a taxa sobre todo o cadastro. Os arquivos identificados para esta pesquisa cobrem 2016–2019.
+
+F) Bolsa Família — Famílias beneficiárias e valores repassados — MI Social
+Fonte: https://data.amerigeoss.org/dataset/bolsa-familia-misocial
+Pasta local: misocial/familias_beneficiarias_pbf/
+Campos identificados no arquivo de exemplo:
+- ibge: código municipal;
+- anomes: competência AAAAMM;
+- qtd_familias_beneficiarias_bolsa_familia: quantidade de famílias beneficiárias;
+- valor_repassado_bolsa_familia: valor monetário repassado na competência.
+É a quantidade de famílias beneficiárias do programa, não o total de famílias inscritas no CadÚnico.
+
+4. REGRAS DE CONSTRUÇÃO DA BASE MENSAL
+- O script preserva todas as competências reconhecidas entre 2015 e 2022.
+- A base mensal é formada pela união das chaves município-competência encontradas nas fontes; portanto, nem todo município necessariamente terá 96 competências.
+- As fontes são integradas por código IBGE harmonizado e competência AAAAMM.
+- Valores ausentes permanecem ausentes. Não são convertidos em zero.
+- Duplicatas idênticas são eliminadas. Duplicidades conflitantes são registradas e as chaves conflitantes são deixadas sem valor para a métrica envolvida; não são somadas.
+- Famílias cadastradas, pessoas cadastradas, famílias beneficiárias e quantidades de benefícios permanecem como universos diferentes.
+
+5. REGRAS DE CONSTRUÇÃO DA BASE ANUAL
+- Estoques e indicadores de referência: valor da competência de dezembro, sem somar meses. Exemplos: total de famílias cadastradas, total de pessoas cadastradas, famílias por renda e quantidade de famílias beneficiárias.
+- Fluxos financeiros identificados (valor repassado do PBF, valor pago do Auxílio Brasil e vl_rep_mes do IGD-M): o arquivo anual contém valor de dezembro, total anual e quantidade de meses com dados.
+- O total anual do fluxo só é preenchido quando existem 12 competências com valores não ausentes no ano. Com menos de 12 meses, o total anual fica ausente e a cobertura mensal é registrada.
+- Para taxas/índices e demais indicadores, a regra padrão é dezembro; o script não calcula média anual automaticamente.
+
+6. DADOS QUE SERÃO ENVIADOS SEPARADAMENTE OU NÃO FORAM OBTIDOS
+- Faixa etária de pessoas cadastradas (inclusive crianças de 0–6 e de 7–17 anos): será enviada em arquivo separado e deverá ser incorporada após validação de cabeçalhos, faixas, unidade de medida e cobertura municipal/temporal.
+- Quantidade absoluta de famílias com cadastro atualizado e desatualizado para todo o universo do CadÚnico: não foi obtida uma série municipal completa para 2015–2022.
+- Gestantes e nutrizes cadastradas diretamente no CadÚnico: não foram obtidas contagens diretas. As quantidades de benefícios BVG/BVN não substituem essas contagens.
+- Famílias por combinações de composição familiar e renda (ex.: famílias com crianças 0–6 por faixa de renda): não foram obtidas nas bases apresentadas; não estimar.
+- Situação cadastral individual/por família e combinações de status: não foram obtidas em formato municipal agregado compatível com o painel.
+
+7. CHECKPOINTS, LOGS E RETOMADA
+- O script salva cada arquivo já padronizado em checkpoints/processados/ (Parquet).
+- O arquivo checkpoints/manifest.json guarda tamanho, data de modificação e versão do script.
+- Em uma nova execução, arquivos sem alteração e com checkpoint válido são reutilizados.
+- Se um arquivo de entrada mudar, ele é processado novamente.
+- Logs de cada execução são salvos em checkpoints/logs/.
+- Inventário e pendências são gerados em dados_finais/.
+- Não apague checkpoints/ durante uma execução. Para forçar reprocessamento integral, feche o script e remova checkpoints/manifest.json e os Parquets de checkpoints/processados/.
+
+8. SAÍDAS
+- dados_finais/cadunico_composicao_municipio_mes.parquet e .csv
+- dados_finais/cadunico_composicao_municipio_ano.parquet e .csv
+- dados_finais/inventario_arquivos.csv
+- dados_finais/pendencias_execucao.txt
+- dados_finais/cobertura_mensal_por_ano.csv
+- checkpoints/manifest.json e checkpoints/logs/*.log
+
+9. LIMITES DE INTERPRETAÇÃO
+Família cadastrada, família beneficiária e família potencialmente elegível são categorias diferentes. Não estimar elegibilidade sem as regras oficiais completas e todas as variáveis necessárias. Não inferir composição familiar por benefícios pagos. Não somar estoques mensais para produzir totais anuais.
+
+10. ATUALIZAÇÃO DA AUDITORIA DE COBERTURA — EXECUÇÃO 2026-12-18
+Script: 2.2.0-auditoria-cobertura. Esta seção complementa e prevalece sobre observações anteriores que tratem a cobertura como ainda não verificada.
+
+10.1 Resultado geral do processamento
+- Foram localizados 34 arquivos de entrada nas pastas visdata/ e misocial/.
+- O script processou os arquivos de entrada, sem reutilizar checkpoints nesta execução.
+- A busca ficou restrita a arquivos .csv e .txt nas pastas de fontes; requirements.txt e arquivos auxiliares não foram tratados como dados.
+- Foram removidas somente observações em que todas as variáveis analíticas estavam ausentes. Zeros e registros parcialmente preenchidos foram preservados.
+- Ausências foram mantidas como ausências (NA), nunca convertidas automaticamente em zero.
+- A base mensal reúne as chaves município-competência encontradas nas fontes; não se presume painel completo de 96 meses para cada município ou indicador.
+
+10.2 Cobertura efetivamente identificada
+- VIS DATA: total de famílias cadastradas, total de pessoas cadastradas e famílias por faixa de renda total têm 534.716 observações cada no recorte 2015–2022, com 5.570 municípios.
+- MI Social — renda per capita: 2016–2022 têm 66.840 observações por ano (5.570 municípios × 12 competências). Em 2015 há 66.836 observações; faltam quatro registros de Pinto Bandeira/RS (código 431454), nas competências 201501–201504. Não preencher essas ausências com zero.
+- PBF — famílias beneficiárias e valor repassado: cobertura de 12 competências para 2015–2020. Em 2021, a fonte disponibiliza somente 10 competências para os 5.570 municípios. A ausência de duas competências é uma limitação da disponibilidade da fonte, confirmada na validação do projeto, e não deve ser tratada como falha de processamento. Não há arquivo dessa fonte incorporado para 2022.
+- PBF — benefícios básicos e variáveis: cobertura de 12 competências para 2015–2020. Em 2021, a fonte também disponibiliza somente 10 competências para os 5.570 municípios. A ausência de duas competências é limitação da fonte. A página do conjunto identifica recursos anuais até 2021; não há série incorporada para 2022.
+- IGD-M: arquivos de valor calculado e de variáveis disponíveis para 2016–2019, com 12 competências e 5.570 municípios por ano. Não extrapolar para anos fora desse intervalo.
+- Auxílio Brasil: o arquivo processado contém 22.587 observações válidas e cobertura de aproximadamente 1.615 municípios. Trata-se de cobertura parcial, não de painel municipal completo. Avaliar a cobertura de cada variável separadamente, pois algumas colunas podem estar preenchidas em competências nas quais outras estão ausentes.
+
+10.3 Implicações para a base anual
+- Estoques (famílias/pessoas cadastradas e famílias beneficiárias) usam dezembro como referência, quando o valor estiver disponível. Não somar os estoques mensais.
+- Fluxos financeiros só recebem total anual quando há 12 meses com valor observado. Para anos incompletos, o total anual permanece ausente; não anualizar nem multiplicar a média dos meses disponíveis por 12.
+- A auditoria registrou município-anos sem 12 meses observados: Auxílio Brasil — valor pago (42.948); Auxílio Brasil — valor extraordinário pago (44.560); PBF — valor repassado (11.140); IGD-M — valor repassado mensal (22.280). Esses números representam insuficiência de meses para cálculo anual, não ausência comprovada de pagamento.
+- A existência de uma chave município-ano na base consolidada não significa que todos os indicadores estejam disponíveis para essa chave. Consultar cobertura_por_indicador_ano.csv antes de selecionar amostras analíticas.
+
+10.4 Tratamento de códigos e observações sem valores
+- Registros totalmente vazios foram excluídos por fonte/observação durante a padronização, conforme a regra do script 2.2.0. Essa exclusão não equivale a declarar o município inexistente ou a transformar a ausência em zero.
+- O código adicional 510183 apareceu em algumas fontes como registro sem valores analíticos; sua ocorrência deve ser tratada por fonte e não como exclusão global de município.
+- Não interpretar a diferença de cobertura entre fontes como diferença real na quantidade de municípios atendidos pelos programas sem considerar a disponibilidade dos arquivos.
+
+10.5 Arquivos de auditoria da execução
+- dados_finais/pendencias_execucao.txt: regras aplicadas e município-anos sem cobertura mensal completa para fluxos.
+- dados_finais/cobertura_por_indicador_ano.csv: cobertura observada por indicador e ano; é a referência para definir a amostra de cada análise.
+- Consultar também o log da execução 20261218_000141 e o inventário de arquivos.
+
