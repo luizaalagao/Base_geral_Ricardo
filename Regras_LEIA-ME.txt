@@ -1,0 +1,44 @@
+REGRAS E MUDANCAS INSTITUCIONAIS DOS PROGRAMAS (2015-2024)
+
+ARQUIVOS
+- regras_mudancas_programas.csv: tabela principal com 22 marcos normativos/administrativos.
+- fontes_documentos_oficiais.csv: inventario das fontes, tipo, instituicao, datas, URLs e data de acesso.
+- documentos_oficiais/: atalhos de internet (.url) para os textos oficiais utilizados.
+- LEIA-ME.txt: metodologia, escopo e cuidados de uso.
+
+DATA DE ACESSO
+2026-12-17
+
+ESCOPO
+Inclui Bolsa Familia/PBF, Auxilio Brasil, Auxilio Emergencial e marcos transversais do CadUnico
+que afetam identificacao, selecao, atualizacao e gestao dos programas, entre 2015 e 2024.
+A linha inicial de 2015 utiliza o Decreto 8.232/2014 como referencia de regras herdadas,
+pois esse ato ainda definia os parametros vigentes no inicio do recorte.
+
+NATUREZA DAS FONTES
+A tabela diferencia leis, decretos, medidas provisórias, portarias, instruções normativas,
+orientações administrativas e comunicados institucionais. A notícia do MDS sobre a fila
+do Auxilio Brasil em agosto de 2022 foi registrada como comunicado administrativo, nao
+como regra legal ou garantia permanente de fila zerada.
+
+REGRAS DE INTERPRETACAO
+- Valores em reais nominais, sem deflacionamento.
+- Elegibilidade, inscrição no CadÚnico, habilitação, seleção e recebimento são conceitos distintos.
+- Busca ativa para cadastramento não equivale a concessão automática do benefício.
+- Auxílio Emergencial permanece separado de PBF e Auxílio Brasil.
+- A transição PBF -> Auxílio Brasil -> novo PBF é mudança institucional e normativa; não deve
+  ser automaticamente interpretada como choque causal.
+- Alterações e atos posteriores a 31/12/2024 não foram incluídos como mudanças do período.
+- A regra de proteção e alguns procedimentos cadastrais sofreram alterações posteriores;
+  os registros descrevem o desenho vigente no intervalo delimitado.
+
+FORMATO CSV
+- Delimitador: ponto e vírgula (;)
+- Codificação: UTF-8 com BOM
+- A coluna data_acesso registra a data de consulta das fontes: 2026-12-17.
+- Para abrir no Excel, importar usando delimitador ponto e vírgula.
+
+DOCUMENTOS
+A pasta documentos_oficiais contém atalhos para os documentos hospedados nos portais
+oficiais (Planalto e gov.br). Os textos originais permanecem nos respectivos sites; os
+atalhos permitem acessá-los, mas não são cópias locais dos documentos.

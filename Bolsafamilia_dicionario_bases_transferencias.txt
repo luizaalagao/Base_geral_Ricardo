@@ -1,0 +1,418 @@
+DICIONARIO DE DADOS
+BASES MUNICIPAIS DE TRANSFERENCIAS DE RENDA
+Periodo de referencia: 2015 a 2024
+Formato de entrega: Parquet
+
+======================================================================
+1. OBJETIVO E UNIDADE DE OBSERVACAO
+======================================================================
+
+Este documento descreve as variaveis dos arquivos finais:
+
+1) transferencias_municipio_competencia.parquet
+2) transferencias_municipio_ano.parquet
+
+A unidade de observacao da base mensal e municipio x periodo de referencia
+x programa. A base anual e municipio x ano x programa.
+
+Os programas sao mantidos separados:
+- BOLSA_FAMILIA: Bolsa Familia/PBF, incluindo a retomada do programa;
+- AUXILIO_BRASIL: pagamentos registrados no conjunto de dados do Auxilio Brasil;
+- AUXILIO_EMERGENCIAL: valores disponibilizados no conjunto de dados do
+  Auxilio Emergencial.
+
+Os nomes das variaveis foram padronizados para a consolidacao municipal.
+As variaveis de valor de natureza diferente permanecem separadas.
+
+======================================================================
+2. FONTES DOS DADOS
+======================================================================
+
+FONTE 1 - PLATAFORMA DE DADOS DO CIDACS (PDD/CIDACS)
+URL: https://pdd.cidacs.org/app_web
+
+Conjuntos utilizados:
+a) "Bolsa Familia - Familias beneficiarias por municipio"
+   Conteudo utilizado: codigo municipal IBGE, ano/mes de referencia,
+   quantidade de familias beneficiarias, valor repassado e valor medio
+   do beneficio.
+
+b) "Pagamentos do Auxilio Brasil"
+   Conteudo utilizado: codigo municipal SIAFI, mes de competencia,
+   mes de referencia da folha, UF, nome do municipio e valor da parcela.
+   O identificador individual NIS nao e exportado para as bases finais.
+
+c) "Pagamentos do Auxilio Emergencial"
+   Conteudo utilizado: codigo municipal IBGE, mes de disponibilizacao,
+   UF, nome do municipio e valor do beneficio.
+   O arquivo recebido para processamento nao contem a coluna
+   "observacao"; portanto, nao permite classificar devolucoes ou retencoes
+   com base nessa variavel.
+
+FONTE 2 - TABELA DE CORRESPONDENCIA SIAFI-IBGE
+Tesouro Transparente / Secretaria do Tesouro Nacional.
+Dataset: Lista de municipios do SIAFI.
+Pagina:
+https://www.tesourotransparente.gov.br/ckan/dataset/lista-de-municipios-do-siafi
+
+Arquivo de correspondencia utilizado no processamento:
+tabmun.csv
+
+Finalidade: converter o codigo municipal SIAFI presente no arquivo do
+Auxilio Brasil para o codigo IBGE de sete digitos. A correspondencia e
+realizada pelo codigo, e nao por aproximacao do nome do municipio.
+
+======================================================================
+3. DICIONARIO DA BASE MENSAL
+======================================================================
+
+Arquivo:
+transferencias_municipio_competencia.parquet
+
+Chave esperada:
+codigo_ibge + competencia + programa
+
+Variaveis:
+
+1. codigo_ibge
+   Tipo: texto (string).
+   Descricao: codigo do municipio segundo o IBGE, com sete digitos.
+   Observacao: no Auxilio Brasil, obtido por correspondencia do codigo
+   SIAFI com a tabela oficial SIAFI-IBGE. Deve ser tratado como texto
+   para preservar zeros a esquerda quando existentes.
+
+2. uf
+   Tipo: texto (string).
+   Descricao: sigla da Unidade da Federacao.
+
+3. municipio
+   Tipo: texto (string).
+   Descricao: nome do municipio.
+   Observacao: no Auxilio Brasil, utiliza-se o nome municipal da tabela
+   oficial de correspondencia SIAFI-IBGE.
+
+4. competencia
+   Tipo: data (datetime).
+   Descricao: mes utilizado como referencia temporal da observacao.
+   Regras por programa:
+   - Bolsa Familia: ano/mes de referencia do dataset, campo anomes_s.
+   - Auxilio Brasil: mes ao qual a parcela se refere, campo
+     mes_competencia, conforme o dicionario disponibilizado.
+   - Auxilio Emergencial: mes de disponibilizacao da parcela,
+     campo mes_disponibilizacao. Neste programa, a variavel competencia
+     representa o mes de disponibilizacao, e nao uma competencia de folha.
+
+5. programa
+   Tipo: texto (string).
+   Valores:
+   - BOLSA_FAMILIA
+   - AUXILIO_BRASIL
+   - AUXILIO_EMERGENCIAL
+   Descricao: identifica o programa de transferencia. Os programas nao
+   devem ser somados ou tratados como uma unica politica.
+
+6. fase_programa
+   Tipo: texto (string).
+   Valores:
+   - PBF_ANTERIOR: registros do Bolsa Familia anteriores a novembro/2021.
+   - NOVO_PBF: registros a partir de marco/2023.
+   - AUXILIO_BRASIL: registros do Auxilio Brasil.
+   - AUXILIO_EMERGENCIAL: registros do Auxilio Emergencial.
+   Observacao: a classificacao preserva a mudanca de programa e nao
+   interpreta automaticamente a alteracao de nome como choque causal.
+
+7. valor_total_repassado
+   Tipo: numerico (reais nominais).
+   Descricao: valor total repassado para pagamento de beneficios,
+   conforme o dataset agregado do Bolsa Familia.
+   Disponibilidade: Bolsa Familia/PBF.
+   Regra mensal: valor informado diretamente na base agregada.
+   Nao deve ser interpretado como valor efetivamente sacado.
+
+8. valor_parcelas_registradas
+   Tipo: numerico (reais nominais).
+   Descricao: soma dos valores do campo valor_parcela do conjunto
+   de pagamentos do Auxilio Brasil.
+   Disponibilidade: Auxilio Brasil.
+   Regra mensal: soma dos valores das parcelas registradas por municipio
+   e mes_competencia, apos a agregacao dos registros.
+   Limitacao: o dicionario informa que DATA SAQUE e a data em que o saque
+   foi realizado, mas essa coluna nao foi incluida no arquivo recebido.
+   Portanto, esta variavel nao representa valor sacado.
+
+9. valor_disponibilizado
+   Tipo: numerico (reais nominais).
+   Descricao: soma dos valores do campo valor_beneficio.
+   Disponibilidade: Auxilio Emergencial.
+   Regra mensal: soma dos valores disponibilizados por municipio e
+   mes_disponibilizacao.
+   Limitacao: valor disponibilizado nao significa necessariamente valor
+   sacado ou definitivamente recebido pelo beneficiario.
+
+10. familias_beneficiarias
+    Tipo: numerico (contagem de familias).
+    Descricao: quantidade de familias beneficiarias do Programa
+    Bolsa Familia por municipio e mes.
+    Disponibilidade: dataset agregado do Bolsa Familia.
+    Ausencia nos demais programas: permanece nula quando nao ha medida
+    familiar comparavel no arquivo utilizado.
+    Importante: nao e calculada a partir de NIS unicos ou de pessoas.
+
+11. valor_medio_beneficio
+    Tipo: numerico (reais nominais).
+    Descricao: valor medio dos beneficios pagos, conforme o dataset
+    agregado do Bolsa Familia.
+    Disponibilidade: Bolsa Familia/PBF.
+    Nao e recalculado para os demais programas.
+
+12. qtd_registros_parcela
+    Tipo: inteiro (contagem de registros).
+    Descricao: quantidade de linhas/parcelas agregadas na fonte para
+    o municipio e periodo.
+    Disponibilidade: Auxilio Brasil e Auxilio Emergencial.
+    Interpretacao: contagem de registros da fonte, nao quantidade de
+    familias nem necessariamente quantidade de pessoas unicas.
+    Para o Bolsa Familia agregado, permanece nula.
+
+13. mes_referencia_folha_min
+    Tipo: texto no formato AAAAMM.
+    Descricao: menor mes_referencia observado na folha do Auxilio Brasil
+    dentro do grupo municipio x mes_competencia.
+    Disponibilidade: Auxilio Brasil.
+    Observacao: e uma medida-resumo dos meses de referencia encontrados;
+    nao substitui a competencia.
+
+14. mes_referencia_folha_max
+    Tipo: texto no formato AAAAMM.
+    Descricao: maior mes_referencia observado na folha do Auxilio Brasil
+    dentro do grupo municipio x mes_competencia.
+    Disponibilidade: Auxilio Brasil.
+
+15. qtd_referencias_folha
+    Tipo: inteiro (contagem de meses distintos).
+    Descricao: numero de valores distintos de mes_referencia encontrados
+    no grupo municipio x mes_competencia do Auxilio Brasil.
+    Disponibilidade: Auxilio Brasil.
+    Uso: ajuda a identificar competencias com parcelas associadas a
+    diferentes meses de folha, inclusive possiveis registros retroativos.
+
+16. referencia_temporal
+    Tipo: texto (categoria).
+    Valores previstos:
+    - competencia_referencia_dataset
+    - mes_competencia_parcela
+    - mes_disponibilizacao
+    Descricao: identifica a natureza temporal usada na variavel
+    competencia, para evitar tratar meses diferentes como equivalentes.
+
+17. ano
+    Tipo: inteiro.
+    Descricao: ano extraido da variavel competencia.
+    Uso: variavel auxiliar mantida na base mensal para facilitar
+    agrupamentos e validacoes.
+
+18. mes
+    Tipo: inteiro (1 a 12).
+    Descricao: mes extraido da variavel competencia.
+    Uso: variavel auxiliar mantida na base mensal.
+
+======================================================================
+4. DICIONARIO DA BASE ANUAL
+======================================================================
+
+Arquivo:
+transferencias_municipio_ano.parquet
+
+Chave esperada:
+codigo_ibge + ano + programa
+
+Variaveis:
+
+1. codigo_ibge
+   Tipo: texto (string).
+   Descricao: codigo IBGE do municipio, com sete digitos.
+
+2. uf
+   Tipo: texto (string).
+   Descricao: sigla da Unidade da Federacao.
+
+3. municipio
+   Tipo: texto (string).
+   Descricao: nome do municipio.
+
+4. programa
+   Tipo: texto (string).
+   Descricao: identificacao do programa: BOLSA_FAMILIA, AUXILIO_BRASIL
+   ou AUXILIO_EMERGENCIAL.
+
+5. fase_programa
+   Tipo: texto (string).
+   Descricao: classificacao da fase/programa, conforme a base mensal.
+
+6. ano
+   Tipo: inteiro.
+   Descricao: ano da observacao.
+
+7. meses_com_dados
+   Tipo: inteiro.
+   Descricao: quantidade de competencias distintas com registros
+   disponiveis para o municipio, ano e programa.
+   Observacao: nao significa necessariamente doze meses; verificar
+   cobertura antes de comparar municipios/anos.
+
+8. familias_media_anual
+   Tipo: numerico (contagem media de familias).
+   Descricao: media aritmetica das quantidades mensais de familias
+   beneficiarias disponiveis no ano.
+   Disponibilidade: Bolsa Familia/PBF.
+   Regra: media dos meses observados, sem somar estoques mensais.
+   Nao e uma contagem de familias unicas durante o ano.
+
+9. familias_meses_observados
+   Tipo: inteiro.
+   Descricao: numero de meses em que a variavel familias_beneficiarias
+   possui valor nao nulo no ano.
+   Disponibilidade: Bolsa Familia/PBF.
+
+10. qtd_registros_parcela_anual
+    Tipo: numerico/inteiro.
+    Descricao: soma das quantidades mensais de registros de parcelas.
+    Disponibilidade: Auxilio Brasil e Auxilio Emergencial.
+    Interpretacao: numero de registros/parcelas na fonte ao longo do ano,
+    nao numero de familias ou beneficiarios unicos.
+
+11. valor_total_repassado_anual
+    Tipo: numerico (reais nominais).
+    Descricao: soma anual dos valores mensais de valor_total_repassado.
+    Disponibilidade: Bolsa Familia/PBF.
+    A soma e realizada apenas sobre valores observados.
+
+12. valor_parcelas_registradas_anual
+    Tipo: numerico (reais nominais).
+    Descricao: soma anual dos valores mensais de parcelas registradas.
+    Disponibilidade: Auxilio Brasil.
+    Nao equivale necessariamente a valor sacado.
+
+13. valor_disponibilizado_anual
+    Tipo: numerico (reais nominais).
+    Descricao: soma anual dos valores mensais disponibilizados.
+    Disponibilidade: Auxilio Emergencial.
+    Nao equivale necessariamente a valor sacado.
+
+14. familias_beneficiarias_dezembro
+    Tipo: numerico (contagem de familias).
+    Descricao: quantidade de familias beneficiarias observada em dezembro.
+    Disponibilidade: Bolsa Familia/PBF.
+    Regra: valor do mes de dezembro, sem somar os meses do ano.
+    Se dezembro nao tiver observacao, permanece nulo.
+
+======================================================================
+5. REGRAS DE AGREGACAO E COMPARABILIDADE
+======================================================================
+
+5.1. Valores monetarios
+- Os valores sao preservados em reais nominais, sem deflacionamento.
+- Valores monetarios mensais sao somados para produzir os totais anuais.
+- As medidas permanecem separadas:
+  a) valor_total_repassado;
+  b) valor_parcelas_registradas;
+  c) valor_disponibilizado.
+- Nao interpretar essas tres medidas como equivalentes.
+- Nenhuma delas deve ser chamada de valor sacado sem variavel que
+  documente efetivamente o saque.
+
+5.2. Familias e beneficiarios
+- A quantidade mensal de familias do PBF e um estoque/contagem mensal.
+- Na base anual, apresenta-se a media dos meses observados e o valor
+  de dezembro, quando disponivel.
+- Nao somar familias de meses diferentes.
+- Nao usar NIS unico como substituto automatico de familia.
+- A contagem de registros de parcelas nao e contagem de familias
+  nem de pessoas unicas.
+
+5.3. Periodos e cobertura
+- PBF agregado: a serie informada pelo dicionario cobre 2004-2021 e
+  a partir de marco/2023. Para este projeto, sao utilizados os dados
+  entre janeiro/2015 e outubro/2021 e entre marco/2023 e dezembro/2024.
+- Auxilio Brasil: periodo de interesse do projeto, novembro/2021 a
+  fevereiro/2023. A variavel mes_competencia e o mes ao qual a parcela
+  se refere; mes_referencia e o mes da folha de pagamento.
+- Auxilio Emergencial: utiliza-se mes_disponibilizacao como referencia
+  temporal. A data/mes de disponibilizacao nao deve ser confundida com
+  saque. O arquivo processado nao inclui observacao.
+
+5.4. Valores ausentes
+- Campo nulo significa que a medida nao esta disponivel para aquele
+  programa/fonte ou nao foi observada.
+- Nao converter ausencia em zero automaticamente.
+- Antes de analises, verificar meses_com_dados e os relatorios de
+  cobertura produzidos pelo processamento.
+
+======================================================================
+6. LIMITACOES E CUIDADOS DE USO
+======================================================================
+
+1. A base agregada do PBF nao cobre o intervalo de novembro/2021 a
+   fevereiro/2023; esse periodo e identificado pelo Auxilio Brasil.
+
+2. O Auxilio Brasil e agregado com base no campo valor_parcela.
+   O dicionario descreve DATA SAQUE, mas essa coluna nao foi incluida
+   no arquivo recebido. Portanto, nao ha medida de saque efetivo.
+
+3. O Auxilio Emergencial e agregado com base em valor_beneficio,
+   definido no dicionario como valor disponibilizado. A coluna
+   observacao nao foi incluida no arquivo recebido; nao e possivel
+   separar registros devolvidos ou retidos com essa informacao.
+
+4. O Auxilio Emergencial pode apresentar registros com mes de
+   disponibilizacao fora do periodo mais conhecido de pagamentos
+   regulares. A competencia original deve ser preservada e os registros
+   devem ser avaliados antes de qualquer restricao temporal adicional.
+
+5. O codigo municipal SIAFI do Auxilio Brasil e convertido para IBGE
+   com a tabela oficial do Tesouro Nacional. A tabela de correspondencia,
+   sua data/versao e eventuais codigos sem correspondencia devem ser
+   mantidos na documentacao da pesquisa.
+
+6. A base final nao contem CPF, NIS ou nomes de beneficiarios/responsaveis.
+   Identificadores pessoais nao integram os produtos municipais finais.
+
+7. As bases descrevem transferencias e registros administrativos.
+   Elas nao identificam, por si so, elegibilidade potencial, fila de espera,
+   cobertura relativa a populacao elegivel ou efeito causal do programa.
+
+======================================================================
+7. ARQUIVOS E RELATORIOS AUXILIARES
+======================================================================
+
+Arquivos finais:
+- dados/processados/finais/transferencias_municipio_competencia.parquet
+- dados/processados/finais/transferencias_municipio_ano.parquet
+
+Arquivos intermediarios previstos:
+- dados/processados/intermediarios/pbf_municipal.parquet
+- dados/processados/intermediarios/auxilio_brasil_municipal.parquet
+- dados/processados/intermediarios/auxilio_emergencial_municipal.parquet
+- dados/processados/intermediarios/agregacao_temporaria.sqlite
+
+Relatorios de auditoria previstos:
+- logs/cobertura_programa_ano.csv
+- logs/codigos_siafi_nao_correspondidos.csv (caso existam codigos sem de-para)
+- logs/conflitos_tabela_siafi_ibge.csv (caso haja conflito na tabela oficial)
+
+======================================================================
+8. DOCUMENTACAO DE REFERENCIA
+======================================================================
+
+- Dicionario de Dados - Bolsa Familia: Familias beneficiarias por municipio.
+- Dicionario de Dados - Auxilio Brasil.
+- Dicionario de Dados - Auxilio Emergencial.
+- Plataforma de Dados do Cidacs (PDD/Cidacs):
+  https://pdd.cidacs.org/app_web
+- Tesouro Transparente - Lista de municipios do SIAFI:
+  https://www.tesourotransparente.gov.br/ckan/dataset/lista-de-municipios-do-siafi
+
+Documento elaborado para acompanhar as bases municipais de transferencias
+de renda de 2015 a 2024. O dicionario descreve a estrutura definida no
+script de processamento; deve ser conferido com o esquema efetivo dos
+Parquets depois da execucao e validacao final.
